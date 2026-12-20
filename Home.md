@@ -6,6 +6,8 @@ The fork's first remediation build was tested on Windows x64 with Firebird **3.0
 
 [Compatibility matrix, results and limitations](Compatibility) · [First fixes in PR #64](https://github.com/jabrugger/firebird-odbc-driver/pull/64)
 
+[Expanded tests in PR #65](https://github.com/jabrugger/firebird-odbc-driver/pull/65) ran 497 cases per engine. Firebird 3 passed 347 and skipped 150. Firebird 4 and 5 each passed 354 and skipped 143. No tests failed. Native GUID conversion remains unsupported.
+
 ## Audit and priorities
 
 - [ODBC audit and test evidence](https://github.com/jabrugger/firebird-odbc-driver/pull/53)

@@ -2,15 +2,17 @@
 
 ## Compatibility testing
 
-[Draft PR #69](https://github.com/jabrugger/firebird-odbc-driver/pull/69) was tested on Windows x64 across the three maintained Firebird major versions in the 2026-12-20 matrix. The same DLL ran against fresh UTF8 databases. A separate local server tested password rejection for each version.
+[Draft PR #70](https://github.com/jabrugger/firebird-odbc-driver/pull/70) was tested on Windows x64 across the three maintained Firebird major versions in the 2026-12-20 matrix. The same DLL ran against fresh UTF8 databases. A separate local server tested password rejection for each version.
 
 | Firebird | Passed | Skipped | Failed |
 | --- | ---: | ---: | ---: |
-| 3.0.14 | 512 | 7 | 0 |
-| 4.0.7 | 519 | 0 | 0 |
-| 5.0.4 | 519 | 0 | 0 |
+| 3.0.14 | 520 | 7 | 0 |
+| 4.0.7 | 527 | 0 | 0 |
+| 5.0.4 | 527 | 0 | 0 |
 
-The 519-case suite adds six direct DLL tests for diagnostic lengths, optional outputs, repeated reads, legacy SQLErrorW and UTF8 engine messages. All passed on every engine. Linux and sanitizer validation remain pending.
+The 527-case suite adds eight tests for Unicode input, encoding limits and fixed CHAR retrieval. A new UTF8 case exposed silent truncation on all three engines. Complete and chunked reads now pass. Linux, sanitizers and FSS database integration remain unverified.
+
+The previous 519-case suite added six direct DLL tests for diagnostic lengths, optional outputs, repeated reads, legacy SQLErrorW and UTF8 engine messages. All passed on every engine. Linux and sanitizer validation remain pending.
 
 The previous 513-case suite added 13 tests since [PR #67](https://github.com/jabrugger/firebird-odbc-driver/pull/67). All passed on the three engines. The new tests cover SQL catalog arguments, database creation through Firebird provider parameters and SQLPutData fragments. Ordinary parameter arrays are supported. A batch containing data-at-execution markers returns HYC00 before writing rows.
 
@@ -20,7 +22,7 @@ The previous 500-case suite added 13 regressions since [PR #66](https://github.c
 
 Only seven cases requiring Firebird 4+ skip on 3. Of the prior 143 common skips, 118 now pass by the same name, 22 were replaced or consolidated and three assumed a nonexistent extension.
 
-[Compatibility matrix and limitations](Compatibility) | [Per-case evidence](https://github.com/jabrugger/firebird-odbc-driver/blob/787d26e99217a02360a74b78448d2e27f4601992/audit/2026-12-20/firebird-matrix-diagnostics.json) | [Earlier PR #64](https://github.com/jabrugger/firebird-odbc-driver/pull/64) | [PR #65](https://github.com/jabrugger/firebird-odbc-driver/pull/65)
+[Compatibility matrix and limitations](Compatibility) | [Per-case evidence](https://github.com/jabrugger/firebird-odbc-driver/blob/bb2381bed070a7cd47321d7c28d5e0ce42877ca9/audit/2026-12-20/firebird-matrix-statement-text.json) | [Earlier PR #64](https://github.com/jabrugger/firebird-odbc-driver/pull/64) | [PR #65](https://github.com/jabrugger/firebird-odbc-driver/pull/65)
 
 ## Audit and priorities
 

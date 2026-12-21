@@ -2,15 +2,19 @@
 
 ## Compatibility testing
 
-[Draft PR #70](https://github.com/jabrugger/firebird-odbc-driver/pull/70) was tested on Windows x64 across the three maintained Firebird major versions in the 2026-12-20 matrix. The same DLL ran against fresh UTF8 databases. A separate local server tested password rejection for each version.
+[Fork master](https://github.com/jabrugger/firebird-odbc-driver/commit/100dcfc135df2818788dbe4478394345065c7feb) includes the full draft chain through #70 and the connection reset changes. The integration suite ran on Windows x64 with one Release DLL, fresh UTF8 databases and isolated login tests.
 
 | Firebird | Passed | Skipped | Failed |
 | --- | ---: | ---: | ---: |
-| 3.0.14 | 520 | 7 | 0 |
-| 4.0.7 | 527 | 0 | 0 |
-| 5.0.4 | 527 | 0 | 0 |
+| 3.0.14 | 538 | 7 | 0 |
+| 4.0.7 | 545 | 0 | 0 |
+| 5.0.4 | 545 | 0 | 0 |
 
-The 527-case suite adds eight tests for Unicode input, encoding limits and fixed CHAR retrieval. A new UTF8 case exposed silent truncation on all three engines. Complete and chunked reads now pass. Linux, sanitizers and FSS database integration remain unverified.
+The 545-case suite retains all previous passes and adds 18 cases. The [savepoint patch](https://github.com/FirebirdSQL/firebird-odbc-driver/pull/322) was also validated independently against current upstream master. Two regressions failed before the fix and all three focused tests passed after it on each engine.
+
+Active tracking excludes issues confined to the legacy 2.x driver. Historical reports qualify only after reproduction with current driver source.
+
+The previous 527-case suite added eight tests for Unicode input, encoding limits and fixed CHAR retrieval. A new UTF8 case exposed silent truncation on all three engines. Complete and chunked reads now pass. Linux, sanitizers and FSS database integration remain unverified.
 
 The previous 519-case suite added six direct DLL tests for diagnostic lengths, optional outputs, repeated reads, legacy SQLErrorW and UTF8 engine messages. All passed on every engine. Linux and sanitizer validation remain pending.
 
@@ -22,7 +26,7 @@ The previous 500-case suite added 13 regressions since [PR #66](https://github.c
 
 Only seven cases requiring Firebird 4+ skip on 3. Of the prior 143 common skips, 118 now pass by the same name, 22 were replaced or consolidated and three assumed a nonexistent extension.
 
-[Compatibility matrix and limitations](Compatibility) | [Per-case evidence](https://github.com/jabrugger/firebird-odbc-driver/blob/bb2381bed070a7cd47321d7c28d5e0ce42877ca9/audit/2026-12-20/firebird-matrix-statement-text.json) | [Earlier PR #64](https://github.com/jabrugger/firebird-odbc-driver/pull/64) | [PR #65](https://github.com/jabrugger/firebird-odbc-driver/pull/65)
+[Compatibility matrix and limitations](Compatibility) | [Per-case evidence](https://github.com/jabrugger/firebird-odbc-driver/blob/972e12d0e3fc78f7dc3b168f28462771362ee910/audit/2026-12-20/firebird-matrix-integration.json) | [Earlier PR #64](https://github.com/jabrugger/firebird-odbc-driver/pull/64) | [PR #65](https://github.com/jabrugger/firebird-odbc-driver/pull/65)
 
 ## Audit and priorities
 

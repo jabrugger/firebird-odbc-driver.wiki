@@ -1,27 +1,42 @@
 # Firebird ODBC compatibility matrix
 
-On 2026-12-20 the fork tested the latest stable patch of **each maintained Firebird major version** listed by the [Firebird project](https://www.firebirdsql.org/en/downloads/). The results apply to [source 7faf7fa](https://github.com/jabrugger/firebird-odbc-driver/commit/7faf7faa388790c40311af85d15be4252d082fb6) on the remediation branch. They do not certify a released driver or the default branch.
+On 2026-12-20 the fork tested the latest stable patch of **each maintained Firebird major version** listed by the [Firebird project](https://www.firebirdsql.org/en/downloads/). The results apply to [source be01a5f](https://github.com/jabrugger/firebird-odbc-driver/commit/be01a5f31fb39318c9296ff79a1444cfb88d06f6) on the remediation branch. They do not certify a released driver or the default branch.
 
 | Engine | Windows x64 build | Discovered | Passed | Skipped | Failed |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [3.0.14](https://github.com/FirebirdSQL/firebird/releases/tag/v3.0.14) | 33856 | 500 | 493 | 7 | 0 |
-| [4.0.7](https://github.com/FirebirdSQL/firebird/releases/tag/v4.0.7) | 3271 | 500 | 500 | 0 | 0 |
-| [5.0.4](https://github.com/FirebirdSQL/firebird/releases/tag/v5.0.4) | 1812 | 500 | 500 | 0 | 0 |
+| [3.0.14](https://github.com/FirebirdSQL/firebird/releases/tag/v3.0.14) | 33856 | 513 | 506 | 7 | 0 |
+| [4.0.7](https://github.com/FirebirdSQL/firebird/releases/tag/v4.0.7) | 3271 | 513 | 513 | 0 | 0 |
+| [5.0.4](https://github.com/FirebirdSQL/firebird/releases/tag/v5.0.4) | 1812 | 513 | 513 | 0 | 0 |
 
-## Connection safety and numeric conversions
+## Catalogs, database creation and streamed parameters
 
-[Draft PR #67](https://github.com/jabrugger/firebird-odbc-driver/pull/67) adds **13 regressions**. All 480 prior common passes remain green. The same seven version-specific tests also pass on 4 and 5. The [500-case report](https://github.com/jabrugger/firebird-odbc-driver/blob/28b5185656abb442fe60f4d225073fb5eb7810ca/audit/2026-12-20/firebird-matrix-connection-safety.json) records every test name, version-specific exclusions, package, DLL, executable and XML hashes.
+[Draft PR #68](https://github.com/jabrugger/firebird-odbc-driver/pull/68) adds **13 regressions**. All passed on each engine. Every previous pass was retained. The [513-case results](https://github.com/jabrugger/firebird-odbc-driver/blob/c6b0d289f0145b45464728095f9cd8422e031529/audit/2026-12-20/firebird-matrix-catalog-putdata.json) include the new names, skips, individual engine versions and hashes of the packages, executable, DLL and XML reports.
+
+| Area | Verified behavior |
+| --- | --- |
+| Catalog filters (#2, #4, #7, #36) | SQLTables, SQLColumns and SQLPrimaryKeys handle apostrophes. Search patterns distinguish a single-character wildcard from an escaped underscore. Primary key names match literally. Tests cover explicit lengths, 1,400-byte inputs, a long table type list and wide input without a trailing terminator. |
+| Database creation (#4) | Firebird receives the database path and typed parameters through [IProvider::createDatabase](https://github.com/FirebirdSQL/firebird/blob/master/examples/interfaces/01.create.cpp). No SQL statement embeds the password. Each run rejected a malformed page size and then created a second database at a path containing an apostrophe. SQL confirmed UTF8, 8192-byte pages and dialect 3. |
+| Data at execution (#15, #19, #24, #27, #41) | Repeated execution preserves the application token and length marker. Tests cover explicit and terminated wide fragments, embedded zero in a text BLOB, empty text versus SQL NULL, cancellation and reuse, and direct driver diagnostics for bad lengths, null pointers and call sequence. |
+| Parameter arrays | Ordinary arrays remain covered. Streaming a parameter array is unsupported. The driver returns HYC00 before writing the first row, including when the streamed parameter occurs later in the batch. |
+
+For [SQLPutData](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqlputdata-function) and [SQLParamData](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqlparamdata-function), the suite checks HY009 for an invalid pointer, HY010 for a sequence error, HY019 for repeated fixed values, HY020 for concatenation with NULL and HY090 for an invalid fragment length.
+
+**Limits.** Catalog SQL uses escaped Firebird literals and dynamically sized query strings. Non-admin privilege filters were reviewed in code but the test account was SYSDBA. The suite does not establish full SQL_ATTR_METADATA_ID behavior, remote database creation, handling a surrogate pair split across calls, Linux portability or sanitizer coverage. The isolated runner provides the separate creation path. A manual Windows run without it skips that one creation case.
+
+## Previous connection safety and numeric conversions
+
+[Draft PR #67](https://github.com/jabrugger/firebird-odbc-driver/pull/67) adds **13 regressions**. All 480 prior common passes remain green. The same seven version-specific tests also pass on 4 and 5. The [500-case report](https://github.com/jabrugger/firebird-odbc-driver/blob/c6b0d289f0145b45464728095f9cd8422e031529/audit/2026-12-20/firebird-matrix-connection-safety.json) records every test name, version-specific exclusions, package, DLL, executable and XML hashes.
 
 **Application compatibility.** Supply literal passwords in PWD or Password, including values longer than 40 characters. A completed connection string or a saved file DSN no longer supplies credentials for reconnection. Applications must provide them separately. The driver still reads existing DSN settings. This change does not migrate previously saved credentials.
 
 - **#2, #7, #21, #36.** Seven direct-export tests cover explicit input lengths without a trailing NUL, malformed browse input, a braced attribute longer than 1 KiB, character counts, truncation, password omission and file DSN reuse. A temporary Windows file started with two dummy password fields. Saving removed them and a later connection left the file untouched. Each engine accepted a random 48-character password on loopback and rejected the changed password with 28000. Connection argument logging was removed by source inspection. Debug builds were not run. See [SQLDriverConnect](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqldriverconnect-function) and [SQLBrowseConnect](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqlbrowseconnect-function).
 - **#5, #39.** Exact integer and scaled integer output uses the byte capacity for both SQL_C_CHAR and SQL_C_WCHAR. Tests cover zero, signed BIGINT minimum, packed numeric magnitude, terminators and canaries. Whole-digit loss yields SQL_ERROR / 22003. Fraction-only text truncation yields SQL_SUCCESS_WITH_INFO / 01004 with the full byte length. See [SQLGetData](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqlgetdata-function).
 - **#24, #40.** Two new fetch cases initially failed because preparing a result discarded the application's row status and count pointers. A mixed batch now reports separate SQL_ROW_SUCCESS and SQL_ROW_ERROR entries with SQL_SUCCESS_WITH_INFO. A single failing static row returns SQL_ERROR.
-- **Remaining scope.** Catalog construction and shared string helpers, legacy DSN handling, non-BMP Unicode portability, GUID conversions, SQLSetPos, Linux and sanitizer runs need separate work. The Windows matrix does not certify those paths.
+- **Remaining scope.** Other shared string helpers, legacy DSN handling, non-BMP Unicode portability, GUID conversions, SQLSetPos, Linux and sanitizer runs need separate work. The Windows matrix does not certify those paths.
 
 ## Previous review of all 143 common skips
 
-[Draft PR #66](https://github.com/jabrugger/firebird-odbc-driver/pull/66) follows [PR #65](https://github.com/jabrugger/firebird-odbc-driver/pull/65). Compare the [497-case checkpoint](https://github.com/jabrugger/firebird-odbc-driver/blob/28b5185656abb442fe60f4d225073fb5eb7810ca/audit/2026-12-20/firebird-matrix-expanded.json) with the [487-case results and disposition of each prior skip](https://github.com/jabrugger/firebird-odbc-driver/blob/28b5185656abb442fe60f4d225073fb5eb7810ca/audit/2026-12-20/firebird-matrix-restored.json).
+[Draft PR #66](https://github.com/jabrugger/firebird-odbc-driver/pull/66) follows [PR #65](https://github.com/jabrugger/firebird-odbc-driver/pull/65). Compare the [497-case checkpoint](https://github.com/jabrugger/firebird-odbc-driver/blob/c6b0d289f0145b45464728095f9cd8422e031529/audit/2026-12-20/firebird-matrix-expanded.json) with the [487-case results and disposition of each prior skip](https://github.com/jabrugger/firebird-odbc-driver/blob/c6b0d289f0145b45464728095f9cd8422e031529/audit/2026-12-20/firebird-matrix-restored.json).
 
 - **118** passed under the same test names, including a real login failure after a successful control login. Several assertions and fixtures changed.
 - **22** were replaced or consolidated. Examples include two descriptor calls that previously used two null handles, eight invalid application reset scenarios and assumptions about optional metadata and timers. Replacements test the actual API contract. They do not establish support for the originally assumed features.
@@ -41,7 +56,7 @@ On 2026-12-20 the fork tested the latest stable patch of **each maintained Fireb
 
 ## Earlier fixes
 
-The [audit baseline](https://github.com/jabrugger/firebird-odbc-driver/blob/28b5185656abb442fe60f4d225073fb5eb7810ca/AUDIT_2026-12-20.md) on Firebird 3.0.10 had 309 passes, 158 skips and 23 failures with the corrected tests. **All 23 named failures ran and passed on all three engines.** Seven new cases passed. One previously skipped null-handle test and seven UUID and metadata tests now run on every engine. Seven more cases run on Firebird 4 and 5. The baseline did not include Firebird 4 or 5.
+The [audit baseline](https://github.com/jabrugger/firebird-odbc-driver/blob/c6b0d289f0145b45464728095f9cd8422e031529/AUDIT_2026-12-20.md) on Firebird 3.0.10 had 309 passes, 158 skips and 23 failures with the corrected tests. **All 23 named failures ran and passed on all three engines.** Seven new cases passed. One previously skipped null-handle test and seven UUID and metadata tests now run on every engine. Seven more cases run on Firebird 4 and 5. The baseline did not include Firebird 4 or 5.
 
 - **#1** — Diagnostics now preserve literal percent signs. Before the change the server identifier `MISSING%%TABLE` became `MISSING%TABLE`. The regression failed on the original DLL and passed after the fix on the same 3.0.10 engine.
 - **#6 and #7** — Native SQL entry points reject null connection handles. The wide path counts characters, respects explicit input lengths and reports full length and SQLSTATE 01004 on truncation. Other API entry points and Unix Unicode behavior still require review.
@@ -54,11 +69,11 @@ Use the [ODBC reference](https://learn.microsoft.com/en-us/sql/odbc/reference/) 
 
 The same Release x64 DLL was built with MSVC 19.52 and Firebird 5.0.2 headers. Each official ZIP was verified against its release digest. Each run used its matching isql and fbclient, a new UTF8 database with 8192-byte pages, and a temporary user DSN. The test queried ENGINE_VERSION via ODBC and compared it with isql. The installed 3.0.10 service was left intact.
 
-Follow the [Windows runner instructions](https://github.com/jabrugger/firebird-odbc-driver/blob/28b5185656abb442fe60f4d225073fb5eb7810ca/tests/README.md#running-the-tests). The table uses one GoogleTest process per engine. Use --auth-zip with the verified matching distribution to include the login check. The JSON includes the package and DLL hashes, names, original failures and replacements. CTest per case also passed on an earlier build with 492 tests per engine (334 passed and 158 skipped).
+Follow the [Windows runner instructions](https://github.com/jabrugger/firebird-odbc-driver/blob/c6b0d289f0145b45464728095f9cd8422e031529/tests/README.md#running-the-tests). The table uses one GoogleTest process per engine. Use --auth-zip with the verified matching distribution to include the login check. The JSON includes the package and DLL hashes, names, original failures and replacements. CTest per case also passed on an earlier build with 492 tests per engine (334 passed and 158 skipped).
 
 ## UUID and newer Firebird types
 
-[The first patch](https://github.com/jabrugger/firebird-odbc-driver/pull/64) had 340 passes and 157 skips per engine. Its [original results](https://github.com/jabrugger/firebird-odbc-driver/blob/28b5185656abb442fe60f4d225073fb5eb7810ca/audit/2026-12-20/firebird-matrix.json) preserve that checkpoint. Removing the unconditional Phase 8 skips exposed 4 failed assertions on 3 and 10 on each of 4 and 5. Several were feature requests. A generic 16-byte value need not be a UUID. [SQLGetTypeInfo](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqlgettypeinfo-function) allows an empty result for an unsupported type.
+[The first patch](https://github.com/jabrugger/firebird-odbc-driver/pull/64) had 340 passes and 157 skips per engine. Its [original results](https://github.com/jabrugger/firebird-odbc-driver/blob/c6b0d289f0145b45464728095f9cd8422e031529/audit/2026-12-20/firebird-matrix.json) preserve that checkpoint. Removing the unconditional Phase 8 skips exposed 4 failed assertions on 3 and 10 on each of 4 and 5. Several were feature requests. A generic 16-byte value need not be a UUID. [SQLGetTypeInfo](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqlgettypeinfo-function) allows an empty result for an unsupported type.
 
 - The tests now check UUID generation, text round trips, binary retrieval and agreement between filtered and unfiltered type metadata. The driver does not advertise SQL_GUID. Requesting SQL_C_GUID for the tested OCTETS column produced SQL_SUCCESS_WITH_INFO with 07006 before the #39 fix. It now returns SQL_ERROR with 07006. This verifies error reporting. Native GUID conversion and the separate input binding problem (#60) remain open.
 - Firebird 4 and 5 additionally exercised INT128 beyond BIGINT through a server cast, exact DECFLOAT arithmetic, DECFLOAT retrieval as double, positive and negative time zone offsets, BINARY(16) and VARBINARY with zero bytes. Server expressions verify SQL execution and result transport. They do not exercise native bindings for INT128 or zoned types.

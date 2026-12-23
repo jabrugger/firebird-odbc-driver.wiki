@@ -1,4 +1,8 @@
+**English** | [Español](Compatibility-es)
+
 # Firebird ODBC compatibility matrix
+
+> **History.** The results below were recorded during the remediation work, on earlier commits. Statements about pending or unverified items describe that moment. Current results are on the [home page](Home), and current limitations in the [release notes](https://github.com/jabrugger/firebird-odbc-driver/blob/master/docs/releases/v4.0.0-rc1.md).
 
 These Windows x64 results cover [source commit ff626c1](https://github.com/jabrugger/firebird-odbc-driver/commit/ff626c1b20773b98974c1884f4efabb6e6e6c50b) of the fork. The same Release DLL ran against isolated UTF8 databases on all three Firebird major versions in the test matrix. This records a source build, not a release.
 
